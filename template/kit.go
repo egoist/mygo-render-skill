@@ -96,7 +96,7 @@ func (v *vid) code(lines []string, from, size float64, col s.Color, x, y float64
 	ui.Column().Style(abs(x, y)).Children(func() {
 		for i, l := range lines {
 			a := from + 0.06*float64(i)
-			ui.Box().Style(s.Height(f32(size*1.5))).Children(func() {
+			ui.Box().Style(s.Height(f32(size * 1.5))).Children(func() {
 				ui.Spans(highlight(l, col)).Style(mono(size, 500, col), v.dyn(func(t float64) s.Attr {
 					p := outExpo(prog(t, a, a+0.35))
 					return s.Of(s.Opacity(on(t >= a)), s.X(f32((1-p)*-36)))
@@ -242,4 +242,21 @@ func justify() s.Alignment {
 		return s.Center
 	}
 	return s.Start
+}
+
+// arcPath is a round-capped arc around (cx, cy), from `from` degrees
+// (0 is three o'clock) through the fraction k of a turn.
+func arcPath(cx, cy, rad float32, from, k float64) *ui.Path {
+	path := (&ui.Path{}).Cap(ui.RoundCap)
+	n := int(math.Max(2, 160*k))
+	for i := 0; i <= n; i++ {
+		a := (from + 360*k*float64(i)/float64(n)) * math.Pi / 180
+		x, y := cx+rad*f32(math.Cos(a)), cy+rad*f32(math.Sin(a))
+		if i == 0 {
+			path.MoveTo(x, y)
+		} else {
+			path.LineTo(x, y)
+		}
+	}
+	return path
 }

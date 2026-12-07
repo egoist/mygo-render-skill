@@ -7,6 +7,7 @@
 //	bin/video -o out/video.mp4               # the video, on every core
 //	bin/video -poster out/poster.png         # the poster image
 //	bin/video -style keynote -preview        # bold, keynote, editorial, terminal
+//	bin/video -template stats -preview       # intro, kinetic, product, stats, changelog, cli, cards
 package main
 
 import (
@@ -40,7 +41,7 @@ var (
 	passArgs    []string // flags the child processes get too
 )
 
-func frames() int { return int(math.Round(DURATION * FPS)) }
+func frames() int { return int(math.Round(tp.Duration * FPS)) }
 
 func composition() render.Composition {
 	return render.Composition{
@@ -56,6 +57,7 @@ func composition() render.Composition {
 func main() {
 	out := flag.String("o", "out/video.mp4", "the video, or the directory of stills")
 	style := flag.String("style", "bold", "bold, keynote, editorial or terminal")
+	template := flag.String("template", "intro", "intro, kinetic, product, stats, changelog, cli or cards")
 	preview := flag.Bool("preview", false, "play the video in a window")
 	stills := flag.String("stills", "", "frames to draw as PNGs, comma separated")
 	posterOut := flag.String("poster", "", "draw the poster into this PNG")
@@ -69,7 +71,15 @@ func main() {
 		log.Fatalf("no style %q", *style)
 	}
 	th = st
-	passArgs = []string{"-style", *style, "-blur", strconv.Itoa(blurSamples)}
+	if len(templates) == 1 { // the others deleted: the one left
+		for name := range templates {
+			*template = name
+		}
+	}
+	if tp, ok = templates[*template]; !ok {
+		log.Fatalf("no template %q", *template)
+	}
+	passArgs = []string{"-style", *style, "-template", *template, "-blur", strconv.Itoa(blurSamples)}
 	registerFonts()
 
 	switch {
@@ -291,8 +301,8 @@ func renderVideo(out string, jobs int, music string) {
 	run("ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listFile, "-c", "copy", "-movflags", "+faststart", silent)
 	if music != "" {
 		run("ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", music, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-			"-c:a", "aac", "-b:a", "192k", "-af", fmt.Sprintf("afade=t=in:st=0:d=1,afade=t=out:st=%.3f:d=2", DURATION-2),
-			"-t", fmt.Sprintf("%.3f", DURATION), "-movflags", "+faststart", out)
+			"-c:a", "aac", "-b:a", "192k", "-af", fmt.Sprintf("afade=t=in:st=0:d=1,afade=t=out:st=%.3f:d=2", tp.Duration-2),
+			"-t", fmt.Sprintf("%.3f", tp.Duration), "-movflags", "+faststart", out)
 	}
 	os.RemoveAll(dir)
 	abs, _ := filepath.Abs(out)
@@ -342,4 +352,3 @@ func renderStills(spec, dir string, jobs int) {
 	}
 	wg.Wait()
 }
-

@@ -6,7 +6,7 @@ video, and your agent writes it as a Go program: views of MyGo's native UI,
 drawn on the GPU and encoded by the system's encoder. No browser and no
 JavaScript.
 
-![The four preset styles](previews/styles.jpg)
+![The templates](previews/templates.jpg)
 
 ## Install
 
@@ -27,7 +27,17 @@ example "make a 20 second intro video for this feature in the keynote style".
   - `-stills 30,150,400` renders frames as PNGs for a contact sheet;
   - `-o out/video.mp4 [-music track.mp3]` renders on every core, with motion blur;
   - `-poster out/poster.png` renders a 1200×630 image;
-  - `-style bold|keynote|editorial|terminal` chooses the look.
+  - `-template` chooses the structure and `-style` the look; any template takes any style.
+
+| Template | Structure |
+|---|---|
+| `intro` | titled scenes: a headline, code, a list, a command |
+| `kinetic` | kinetic type: one huge word per beat, inverted flashes, a zoom through a word |
+| `product` | an app window of real MyGo widgets, driven by a pointer, with callouts |
+| `stats` | a counter, growing bars, a ratio, a ring that fills |
+| `changelog` | a version roll and a card of changes checked off on the beat |
+| `cli` | a terminal session: typed commands, streaming output, a progress line |
+| `cards` | feature cards on a 3D ring that turns, then fans out |
 
 | Style | Look |
 |---|---|
@@ -36,6 +46,8 @@ example "make a 20 second intro video for this feature in the keynote style".
 | `editorial` | warm paper and serif headlines; slide-and-uncover wipes |
 | `terminal` | phosphor on black, all mono; hard cuts on the beat |
 
+![The intro template in each style](previews/styles.jpg)
+
 ![Posters in each style](previews/posters.jpg)
 
 ## Try the template yourself
@@ -43,8 +55,8 @@ example "make a 20 second intro video for this feature in the keynote style".
 ```sh
 cp -R template my-video && cd my-video
 go build -o bin/video .
-bin/video -style keynote -preview
-bin/video -o out/video.mp4
+bin/video -template product -style keynote -preview
+bin/video -template product -style keynote -o out/video.mp4
 ```
 
 It needs Go 1.27 or later, and ffmpeg to join the segments and add music.

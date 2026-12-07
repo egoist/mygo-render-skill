@@ -1,6 +1,6 @@
 ---
 name: mygo-render
-description: Render videos and images (launch videos, feature intros, social clips, posters, link-preview images) as Go programs with MyGo's render plugin, drawn on the GPU and encoded by the system's encoder. Starts from a template with four preset styles (bold, keynote, editorial, terminal), a live preview window, contact-sheet stills and parallel rendering on every core. Use when asked to make a video or image with MyGo, or with Go instead of Remotion.
+description: Render videos and images (launch videos, feature intros, social clips, release notes, stats, posters, link-preview images) as Go programs with MyGo's render plugin, drawn on the GPU and encoded by the system's encoder. Starts from a project with seven templates (intro, kinetic type, product UI with real widgets, stats, changelog, CLI session, 3D cards) and four styles (bold, keynote, editorial, terminal), a live preview window, contact-sheet stills and parallel rendering on every core. Use when asked to make a video or image with MyGo, or with Go instead of Remotion.
 ---
 
 # Render videos and images with MyGo
@@ -17,10 +17,12 @@ pins `github.com/egoist/mygo v1.0.0-beta.4`. To use a local checkout, add
 ## Workflow
 
 1. Copy `template/` (next to this file) into a new folder, then `go build -o bin/video .`.
-2. Choose a style: `bin/video -style keynote -preview` plays the sample in a
-   window with a scrubber. The styles are `bold`, `keynote`, `editorial` and `terminal`.
-3. Write the scenes in `scenes.go`: the scene table `SC`, one method per
-   scene, `stage()` listing them, and `poster()` for the image.
+2. Choose a template (the structure) and a style (the look). For example,
+   `bin/video -template stats -style editorial -preview` plays it in a window
+   with a scrubber. Any template takes any style.
+3. Start from the template closest to the request (`tpl_<name>.go`), delete
+   the other `tpl_*.go` files, and write your content into it: its scene
+   table, its scenes, and `poster()` (in `poster.go`) for the image.
 4. Check before rendering. Render stills across every scene and every cut
    and look at them as a contact sheet:
    ```sh
@@ -36,6 +38,22 @@ pins `github.com/egoist/mygo v1.0.0-beta.4`. To use a local checkout, add
 6. Render the image with `bin/video -poster out/poster.png` (1200×630). Change
    the size in `renderPoster`.
 
+## Templates (`tpl_*.go`)
+
+| Template | Structure | Fits |
+|---|---|---|
+| `intro` | titled scenes: a headline, code, a list, a command | feature intros, tutorials |
+| `kinetic` | one huge word per beat, inverted flashes, letters staggering, a zoom through a word | hooks, teasers, manifestos |
+| `product` | an app window of real MyGo widgets driven by a pointer, with callouts naming them | product demos, UI features |
+| `stats` | a counter that counts up, growing bars, a ratio that slams in, a ring that fills | benchmarks, milestones |
+| `changelog` | the version rolls, a card of changes checked off on the beat, how to update | release notes |
+| `cli` | a terminal: commands typed, output streaming, a progress line | CLI tools, dev workflows |
+| `cards` | feature cards on a 3D ring that turns per beat, then fans out | feature tours, collections |
+
+Templates that quote numbers or output use real ones: the render docs'
+benchmarks in `stats`, and this template's own render in `cli`. Replace
+them with real runs of your own. `changelog` uses a stand-in product (Acme).
+
 ## Styles (`styles.go`)
 
 | Style | Look | Type | Cuts |
@@ -48,7 +66,9 @@ pins `github.com/egoist/mygo v1.0.0-beta.4`. To use a local checkout, add
 A style is a `Style` value: colors, `Accents` (one per scene), `Plates`,
 fonts, `Tracking`, `HeadScale` (for faces that run wide), `Center` and `Cut`. To add one, add an entry to `styles`.
 Keep every style flat and calm. Grain and noise look like dirt to viewers,
-so leave them out.
+so leave them out. In a template, color text with `fg(i)`, `hi(i)` and
+`muteOf(i)`, and put content on `v.scene`, so that every style colors it
+correctly (on `bold`'s plates the text is dark).
 
 ## Writing scenes (`kit.go`)
 
@@ -59,7 +79,12 @@ so leave them out.
   sharpen), `slam(t, at, size)` (land hard), `v.code(lines, at, size, col, x, y)`
   (highlighted Go), `pill(cmd, …)`, `typed(str, t, a, b)`.
 - Place elements with `abs(x, y)` in a 1080×1350 frame (4:5 for social
-  feeds; change `W`, `H`, `FPS` in `scenes.go`).
+  feeds; change `W`, `H`, `FPS` in `templates.go`).
+- Real widgets (`ui.Switch`, `ui.Slider`, buttons) are sized for a desktop.
+  Lay out their window at a desktop size and scale it up with its pose, as
+  `product` does (×1.8). Drive them with signals set from the frame
+  (`ui.Watch(func() bool { return v.t() >= at }, …)`), and aim a pointer at
+  `el.Bounds()`.
 
 ## Rules of the 1.0 API (most mistakes come from these)
 

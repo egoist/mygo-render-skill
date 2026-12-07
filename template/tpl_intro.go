@@ -6,12 +6,11 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The video: 4:5 for social feeds, 30 fps. Replace the scenes with yours.
-const (
-	FPS = 30
-	W   = 1080
-	H   = 1350
-)
+// intro: titled scenes in turn, a headline, code, a list and a command.
+
+func init() {
+	templates["intro"] = Template{Duration: SC.outro[1], Stage: (*vid).introStage}
+}
 
 // The scene table, on a 120 BPM grid (beats every 0.5 s). Derive every
 // time from it (SC.s1[0] + 0.6), never write a literal like 4.1.
@@ -22,17 +21,15 @@ var SC = struct{ intro, s1, s2, outro span }{
 	outro: span{15.0, 19.5},
 }
 
-var DURATION = SC.outro[1]
-
-func (v *vid) stage() {
+func (v *vid) introStage() {
 	render.Layer().Style(s.Background(th.Bg))
-	v.scene(0, SC.intro, v.intro)
+	v.scene(0, SC.intro, v.introTitle)
 	v.scene(1, SC.s1, v.compose)
-	v.scene(2, SC.s2, v.render)
-	v.scene(3, SC.outro, v.outro)
+	v.scene(2, SC.s2, v.renderScene)
+	v.scene(3, SC.outro, v.introOutro)
 }
 
-func (v *vid) intro() {
+func (v *vid) introTitle() {
 	a := SC.intro[0]
 	v.head([]string{"Videos,", "made in Go."}, a+0.2, 170, fg(0), hi(0), 1, 430)
 	v.line(a+1.0, headBox(margin, 820), func() {
@@ -55,7 +52,7 @@ func (v *vid) compose() {
 	}, a+1.1, 36, fg(1), margin, 600)
 }
 
-func (v *vid) render() {
+func (v *vid) renderScene() {
 	a := SC.s2[0]
 	v.kicker("02", "RENDER", a+0.2, ifC(th.Plates, th.OnPlate, accent(2)))
 	v.head([]string{"Drawn on", "the GPU."}, a+0.3, 150, fg(2), hi(2), 1, 200)
@@ -66,34 +63,10 @@ func (v *vid) render() {
 	}
 }
 
-func (v *vid) outro() {
+func (v *vid) introOutro() {
 	a := SC.outro[0]
 	v.head([]string{"Render", "with MyGo."}, a+0.2, 170, fg(3), hi(3), 1, 400)
 	v.line(a+0.9, headBox(margin, 820), func() {
 		pill("go get github.com/egoist/mygo", 34, ifC(th.Plates, th.OnPlate, th.Ink), accent(0), ifC(th.Plates, accent(3), th.Bg))
-	})
-}
-
-func ifC(c bool, a, b s.Color) s.Color {
-	if c {
-		return a
-	}
-	return b
-}
-
-// poster is a still image, 1200×630 as link previews take it: one frame
-// of its own composition.
-func poster(f render.Frame) {
-	v := &vid{f: f}
-	bg := th.Bg
-	if th.Plates {
-		bg = accent(0)
-	}
-	ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(bg)).Children(func() {
-		v.kicker("NEW", "RENDER PLUGIN", -1, ifC(th.Plates, th.OnPlate, accent(0)))
-		v.head([]string{"Videos,", "made in Go."}, -1, 120, fg(0), hi(0), 1, 200)
-		ui.Row().Style(headBox(margin, 520), s.Justify(justify())).Children(func() {
-			ui.Text("github.com/egoist/mygo").Style(mono(30, 600, ifC(th.Plates, th.OnPlate.Alpha(0.6), th.Mute)))
-		})
 	})
 }
